@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>مدار — منصة التجارة التفاعلية</title>
+    <meta name="description" content="حول أي صورة لمتجر حقيقي إلى تجربة تسوق تفاعلية ذكية بنقاط شراء وأحجام وألوان متزامنة مباشرة مع سلة متجرك." />
+    <meta property="og:title" content="مدار — منصة التجارة التفاعلية" />
+    <meta property="og:description" content="حول أي صورة لمتجر حقيقي إلى تجربة تسوق تفاعلية ذكية بنقاط شراء وأحجام وألوان متزامنة مباشرة مع سلة متجرك." />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              canvas: '#FFFFFF',
+              surface: '#FAFAFA',
+              ink: {
+                DEFAULT: '#111111',
+                soft: '#27272A',
+                muted: '#52525B',
+                subtle: '#71717A',
+              },
+              line: {
+                DEFAULT: '#E4E4E7',
+                strong: '#D4D4D8',
+              },
+              brand: {
+                50: '#F4F4F5',
+                100: '#E4E4E7',
+                200: '#D4D4D8',
+                500: '#27272A',
+                600: '#111111',
+                700: '#000000',
+                800: '#09090B',
+                900: '#09090B',
+              },
+              gold: {
+                50: '#FAF8F5',
+                100: '#EFEAE0',
+                500: '#8C7043',
+                600: '#6E5631',
+              },
+            },
+          },
+        },
+      };
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --font-display: 'Alexandria', 'IBM Plex Sans Arabic', sans-serif;
+        --font-ar: 'IBM Plex Sans Arabic', sans-serif;
+        --font-mono: 'JetBrains Mono', monospace;
+        --brand-canvas: #ffffff;
+        --brand-surface: #fafafa;
+        --brand-ink: #111111;
+        --brand-primary: #111111;
+        --brand-primary-hover: #27272a;
+        --brand-gold: #8c7043;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        font-family: var(--font-ar);
+        background-color: var(--brand-canvas);
+        color: var(--brand-ink);
+        overflow-x: hidden;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+      }
+      h1, h2, h3, .font-display {
+        font-family: var(--font-display);
+      }
+      ::selection {
+        background-color: #111111;
+        color: #ffffff;
+      }
+      :focus-visible {
+        outline: 2px solid #111111;
+        outline-offset: 2px;
+      }
+      .font-mono-code {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+      .bg-hero-aura {
+        background-color: #ffffff;
+      }
+      .bg-obsidian-aura {
+        background-color: #fafafa;
+      }
+      .perspective-container {
+        perspective: 1000px;
+      }
+      .preserve-3d {
+        transform-style: preserve-3d;
+      }
+      .touch-pan-xy {
+        touch-action: pan-x pan-y pinch-zoom;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+      }
+      .touch-manipulation {
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        *, *::before, *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>

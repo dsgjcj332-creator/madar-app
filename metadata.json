@@ -1,0 +1,10 @@
+{
+  "name": "التحويل الاسطوري ",
+  "description": "حول أي صورة لمتجر حقيقي إلى تجربة تسوق افتراضية ذكية باستخدام الذكاء الاصطناعي.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

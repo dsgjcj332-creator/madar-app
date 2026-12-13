@@ -1,0 +1,446 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private merchant account profile for a registered SaaS user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the merchant."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Verified merchant email address."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display name of the merchant."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 1024,
+          "description": "Profile avatar URL."
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["starter", "growth", "enterprise"],
+          "description": "Subscription tier for the merchant workspace."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["merchant", "admin"],
+          "description": "Access control role determining access to the General Admin Panel."
+        },
+        "provider": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Primary authentication provider identifier (e.g. google.com or password)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of account creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update."
+        }
+      },
+      "required": ["uid", "email", "displayName", "photoURL", "plan", "createdAt", "updatedAt"]
+    },
+    "Store": {
+      "title": "Store",
+      "description": "A merchant shoppable storefront workspace with platform sync metadata (no PII).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique store identifier."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the merchant who owns this store."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Store display name."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Store vertical or industry category."
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["custom", "shopify", "salla", "zid", "woocommerce"],
+          "description": "Connected e-commerce platform."
+        },
+        "storeDomain": {
+          "type": "string",
+          "maxLength": 255,
+          "description": "Connected external website or store domain."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["SAR", "EGP", "AED", "KWD", "USD"],
+          "description": "Display currency code."
+        },
+        "accentColor": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Hex accent color for embedded hotspot pins."
+        },
+        "displayMode": {
+          "type": "string",
+          "enum": ["masonry", "grid", "slider", "spotlight"],
+          "description": "Gallery layout style for embeds and customer preview."
+        },
+        "bundleDiscountPct": {
+          "type": "integer",
+          "description": "Automatic percentage discount (0-80) when shoppers add the complete scene bundle."
+        },
+        "coverImageUrl": {
+          "type": "string",
+          "maxLength": 1024,
+          "description": "Cover thumbnail URL."
+        },
+        "isPublished": {
+          "type": "boolean",
+          "description": "Controls public visibility for external embeds and public API."
+        },
+        "sceneCount": {
+          "type": "integer",
+          "description": "Number of shoppable scenes in this store."
+        },
+        "productCount": {
+          "type": "integer",
+          "description": "Total mapped hotspot products across scenes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of store creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last store update."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "type",
+        "platform",
+        "storeDomain",
+        "currency",
+        "accentColor",
+        "coverImageUrl",
+        "isPublished",
+        "sceneCount",
+        "productCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoreScene": {
+      "title": "StoreScene",
+      "description": "A shoppable image scene (bundle, lookbook, or shelf) with bounded interactive hotspot pins.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique scene identifier."
+        },
+        "storeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent store identifier."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the parent store owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Scene or bundle name."
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Short scene summary."
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024,
+          "description": "Hosted image URL for this scene."
+        },
+        "orderIndex": {
+          "type": "integer",
+          "description": "Sort position in the store viewer."
+        },
+        "products": {
+          "type": "array",
+          "description": "Bounded list (max 40) of shoppable hotspot items on the scene."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of scene creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last scene update."
+        }
+      },
+      "required": [
+        "id",
+        "storeId",
+        "ownerId",
+        "name",
+        "summary",
+        "imageUrl",
+        "orderIndex",
+        "products",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoreIntegrationConfig": {
+      "title": "StoreIntegrationConfig",
+      "description": "Owner-only webhook URL, signing secret, and platform sync settings.",
+      "type": "object",
+      "properties": {
+        "storeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent store identifier."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the store owner."
+        },
+        "webhookUrl": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "HTTPS endpoint to notify on store updates."
+        },
+        "webhookSecret": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "HMAC signing secret for outbound webhooks."
+        },
+        "autoSyncOnSave": {
+          "type": "boolean",
+          "description": "Whether saving scenes automatically triggers webhook sync."
+        },
+        "platformStoreId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "External platform store identifier (Shopify/Salla/Zid)."
+        },
+        "lastSyncAt": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "ISO timestamp of last webhook sync attempt."
+        },
+        "lastSyncStatus": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Result summary of last webhook sync."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of config update."
+        }
+      },
+      "required": [
+        "storeId",
+        "ownerId",
+        "webhookUrl",
+        "webhookSecret",
+        "autoSyncOnSave",
+        "platformStoreId",
+        "lastSyncAt",
+        "lastSyncStatus",
+        "updatedAt"
+      ]
+    },
+    "CatalogProduct": {
+      "title": "CatalogProduct",
+      "description": "Imported e-commerce product record from Shopify, Salla, Zid, or CSV for pin linking.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Catalog record identifier."
+        },
+        "storeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent store identifier."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the store owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Product title."
+        },
+        "price": {
+          "type": "number",
+          "description": "Product unit price."
+        },
+        "sku": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Merchant SKU code."
+        },
+        "externalProductId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "External platform product or variant ID."
+        },
+        "productUrl": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "Direct product page URL on the external store."
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Product category."
+        },
+        "stockStatus": {
+          "type": "string",
+          "enum": ["IN_STOCK", "LOW_STOCK", "OUT_OF_STOCK"],
+          "description": "Inventory status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of update."
+        }
+      },
+      "required": [
+        "id",
+        "storeId",
+        "ownerId",
+        "name",
+        "price",
+        "sku",
+        "externalProductId",
+        "productUrl",
+        "category",
+        "stockStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlatformConfig": {
+      "title": "PlatformConfig",
+      "description": "Global platform configuration controlled by General Admin.",
+      "type": "object",
+      "properties": {
+        "platformName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "supportEmail": { "type": "string", "maxLength": 254 },
+        "supportWhatsapp": { "type": "string", "maxLength": 32 },
+        "allowRegistrations": { "type": "boolean" },
+        "announcementEnabled": { "type": "boolean" },
+        "announcementText": { "type": "string", "maxLength": 300 },
+        "defaultPlan": { "type": "string", "enum": ["starter", "growth", "enterprise"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "platformName",
+        "supportEmail",
+        "supportWhatsapp",
+        "allowRegistrations",
+        "announcementEnabled",
+        "announcementText",
+        "defaultPlan",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/platform_config/{configId}": {
+      "schema": { "$ref": "#/entities/PlatformConfig" },
+      "description": "Global platform configuration ('global') and one-time admin initialization marker ('admin_status')."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private merchant account document, accessible to the owning user and platform admins."
+    },
+    "/stores/{storeId}": {
+      "schema": { "$ref": "#/entities/Store" },
+      "description": "Multi-tenant merchant store workspace; published stores allow public single-doc get for embeds."
+    },
+    "/stores/{storeId}/scenes/{sceneId}": {
+      "schema": { "$ref": "#/entities/StoreScene" },
+      "description": "Shoppable scenes belonging to a store; inherits owner, admin, and published visibility from parent store."
+    },
+    "/stores/{storeId}/private/{configId}": {
+      "schema": { "$ref": "#/entities/StoreIntegrationConfig" },
+      "description": "Owner-only integration credentials and webhook configuration."
+    },
+    "/stores/{storeId}/catalog/{itemId}": {
+      "schema": { "$ref": "#/entities/CatalogProduct" },
+      "description": "Owner-only synced product catalog items used to link hotspots to external SKUs."
+    }
+  }
+}
