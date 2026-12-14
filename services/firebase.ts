@@ -21,6 +21,7 @@ import {
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
+import { getStorage } from 'firebase/storage';
 import firebaseConfig from '../firebase-applet-config.json';
 import type { UserPlan, UserProfile, UserRole } from '../types';
 
@@ -35,6 +36,7 @@ const DEMOTE_TO_MERCHANT_EMAIL = 'dsgjcj332@gmail.com';
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
+export const storage = getStorage(app);
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
@@ -116,6 +118,16 @@ export function isProfileAdmin(profile: UserProfile | null): boolean {
   return profile?.role === 'admin';
 }
 
+async function sendVerificationAndSignOut(user: User): Promise<void> {
+  try {
+    await sendEmailVerification(user);
+  } catch (error) {
+    await signOut(auth);
+    throw error;
+  }
+  await signOut(auth);
+}
+
 export async function isAdminInitialized(): Promise<boolean> {
   try {
     const snap = await getDoc(doc(db, 'platform_config', 'admin_status'));
@@ -147,11 +159,28 @@ export async function bootstrapDedicatedAdmin(password: string): Promise<{
     }
   }
 
+  if (!firebaseUser.emailVerified) {
+    await sendVerificationAndSignOut(firebaseUser);
+    const error = new Error('تم إرسال رابط تحقق إلى بريد المدير. أكّد البريد ثم أعد تسجيل الدخول لإكمال الإعداد.') as Error & {
+      code: string;
+    };
+    error.code = 'auth/admin-email-verification-required';
+    throw error;
+  }
+
   const profile = await claimDedicatedAdminRole(firebaseUser);
   return { user: firebaseUser, profile };
 }
 
 export async function claimDedicatedAdminRole(user: User): Promise<UserProfile> {
+  if (!user.emailVerified) {
+    const error = new Error('يجب تأكيد بريد المدير قبل تفعيل صلاحية الإدارة.') as Error & {
+      code: string;
+    };
+    error.code = 'auth/admin-email-verification-required';
+    throw error;
+  }
+
   const userRef = doc(db, 'users', user.uid);
   const statusRef = doc(db, 'platform_config', 'admin_status');
   const [userSnap, statusSnap] = await Promise.all([getDoc(userRef), getDoc(statusRef)]);
@@ -216,6 +245,11 @@ export function mapFirebaseAuthError(error: unknown): string {
       return 'هذا الحساب مسجّل بالفعل. استخدم نموذج تسجيل الدخول.';
     case 'auth/weak-password':
       return 'كلمة المرور ضعيفة جداً. يجب أن تتكون من 6 أحرف على الأقل.';
+    case 'auth/admin-email-verification-required':
+    case 'auth/email-verification-required':
+      return error instanceof Error
+        ? error.message
+        : 'أكد بريدك الإلكتروني ثم سجّل الدخول مرة أخرى.';
     case 'auth/too-many-requests':
       return 'تم تجاوز عدد المحاولات المسموح بها. يرجى الانتظار قليلاً ثم المحاولة مجدداً.';
     case 'auth/operation-not-allowed':
@@ -241,6 +275,14 @@ export async function signInWithGoogle(): Promise<User> {
 
 export async function signInWithEmail(email: string, password: string): Promise<User> {
   const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+  if (!cred.user.emailVerified) {
+    await sendVerificationAndSignOut(cred.user);
+    const error = new Error('أرسلنا رابط تحقق إلى بريدك. أكّد البريد ثم سجّل الدخول مرة أخرى.') as Error & {
+      code: string;
+    };
+    error.code = 'auth/email-verification-required';
+    throw error;
+  }
   return cred.user;
 }
 
@@ -248,14 +290,18 @@ export async function registerWithEmail(
   displayName: string,
   email: string,
   password: string
-): Promise<User> {
+): Promise<never> {
   const cleanName = displayName.trim().slice(0, 120);
   const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
   if (cleanName) {
     await updateProfile(cred.user, { displayName: cleanName }).catch(() => {});
   }
-  await sendEmailVerification(cred.user).catch(() => {});
-  return cred.user;
+  await sendVerificationAndSignOut(cred.user);
+  const error = new Error('تم إنشاء الحساب وإرسال رابط التحقق. أكّد بريدك ثم سجّل الدخول.') as Error & {
+    code: string;
+  };
+  error.code = 'auth/email-verification-required';
+  throw error;
 }
 
 export async function resetMerchantPassword(email: string): Promise<void> {

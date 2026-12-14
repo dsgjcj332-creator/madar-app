@@ -13,7 +13,6 @@ export interface AnalyticsTrackInput {
   productId?: string;
   productName?: string;
   sku?: string;
-  revenue?: number;
   quantity?: number;
 }
 
@@ -120,12 +119,6 @@ const cleanLabel = (val: unknown, fallback: string, maxLen = 120): string => {
   return trimmed || fallback;
 };
 
-const safeMoney = (val: unknown): number => {
-  const num = Number(val);
-  if (!Number.isFinite(num) || num <= 0) return 0;
-  return Math.min(1_000_000, Math.round(num * 100) / 100);
-};
-
 const getUtcDateKey = (d = new Date()): string => d.toISOString().slice(0, 10);
 
 const getEmptyBucket = (): StoreAnalyticsBucket => ({
@@ -172,10 +165,7 @@ export function recordAnalyticsEvent(input: AnalyticsTrackInput): Promise<void> 
         }
       }
 
-      const rev =
-        input.event === 'add_to_cart' || input.event === 'bundle_add'
-          ? safeMoney(input.revenue)
-          : 0;
+      const rev = 0;
 
       if (input.event === 'scene_view') {
         bucket.views += 1;

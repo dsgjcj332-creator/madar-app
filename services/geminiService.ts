@@ -1,5 +1,6 @@
 import type { CatalogProduct, CurrencyCode, Product } from "../types";
-import { auth } from "./firebase";
+import { getDownloadURL, ref, uploadString } from 'firebase/storage';
+import { auth, storage } from "./firebase";
 
 const compressImage = (file: File, maxWidth = 1600, quality = 0.85): Promise<string> => {
   return new Promise((resolve, reject) => {
@@ -37,20 +38,24 @@ export const fileToBase64 = async (file: File): Promise<string> => {
   return await compressImage(file, 1600, 0.85);
 };
 
+const getAuthHeaders = async (): Promise<{ Authorization: string }> => {
+  const user = auth.currentUser;
+  if (!user) throw new Error('يرجى تسجيل الدخول للمتابعة.');
+  return { Authorization: `Bearer ${await user.getIdToken()}` };
+};
+
 export const uploadSceneImage = async (base64Image: string): Promise<string> => {
-  const response = await fetch('/api/uploads', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      base64Image,
-      mimeType: 'image/jpeg',
-    }),
+  const user = auth.currentUser;
+  if (!user) throw new Error('يرجى تسجيل الدخول لرفع الصورة.');
+
+  const imageRef = ref(
+    storage,
+    `users/${user.uid}/scene-images/${crypto.randomUUID()}.jpg`
+  );
+  await uploadString(imageRef, base64Image, 'base64', {
+    contentType: 'image/jpeg',
   });
-  const data = await response.json().catch(() => null);
-  if (!response.ok || typeof data?.url !== 'string') {
-    throw new Error(data?.error || 'تعذر رفع الصورة إلى الخادم.');
-  }
-  return data.url;
+  return getDownloadURL(imageRef);
 };
 
 export const analyzeStoreImage = async (
@@ -61,6 +66,7 @@ export const analyzeStoreImage = async (
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
+      ...(await getAuthHeaders()),
     },
     body: JSON.stringify({
       base64Image,
@@ -88,6 +94,7 @@ export const analyzeStoreImage = async (
 };
 
 export const dispatchWebhookSync = async (params: {
+  storeId: string;
   webhookUrl: string;
   webhookSecret: string;
   event: string;
@@ -95,7 +102,7 @@ export const dispatchWebhookSync = async (params: {
 }): Promise<{ delivered: boolean; statusCode: number; latencyMs: number; timestamp: string }> => {
   const response = await fetch('/api/webhooks/dispatch', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
     body: JSON.stringify(params),
   });
   const data = await response.json().catch(() => null);
@@ -116,12 +123,11 @@ export const autoMatchCatalogProducts = async (
   products: Product[],
   catalog: CatalogProduct[]
 ): Promise<CatalogAutoMatchItem[]> => {
-  const token = await auth.currentUser?.getIdToken().catch(() => null);
   const response = await fetch('/api/auto-match-catalog', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(await getAuthHeaders()),
     },
     body: JSON.stringify({
       products: products.map((p) => ({
@@ -161,12 +167,11 @@ export interface ImportedCatalogDraft {
 export const importCatalogFromUrl = async (
   storeUrl: string
 ): Promise<{ source: string; items: ImportedCatalogDraft[] }> => {
-  const token = await auth.currentUser?.getIdToken().catch(() => null);
   const response = await fetch('/api/catalog/import-from-url', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(await getAuthHeaders()),
     },
     body: JSON.stringify({ storeUrl }),
   });

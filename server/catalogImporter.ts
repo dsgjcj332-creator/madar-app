@@ -1,6 +1,5 @@
 import type { Request, Response } from 'express';
-import { validatePublicWebhookUrl } from './config.ts';
-import { verifyFirebaseUser } from './authVerify.ts';
+import { requestPublicUrl, validatePublicWebhookUrl } from './config.ts';
 
 export interface ImportedCatalogItem {
   name: string;
@@ -149,36 +148,27 @@ const normalizeGenericFeed = (
 };
 
 async function fetchJsonSafe(url: URL): Promise<unknown | null> {
-  // Verify target hostname & IP before each request
-  await validatePublicWebhookUrl(url.toString());
-  const resp = await fetch(url.toString(), {
+  const target = await validatePublicWebhookUrl(url.toString());
+  const resp = await requestPublicUrl(target, {
     method: 'GET',
     headers: {
       Accept: 'application/json',
       'User-Agent': 'Madar-Catalog-Sync/1.0',
     },
-    redirect: 'manual',
-    signal: AbortSignal.timeout(7000),
+    timeoutMs: 7000,
+    maxResponseBytes: 2_000_000,
   });
-  if (!resp.ok) return null;
-  const ct = (resp.headers.get('content-type') || '').toLowerCase();
+  if (resp.statusCode < 200 || resp.statusCode >= 300) return null;
+  const ct = String(resp.headers['content-type'] || '').toLowerCase();
   if (!ct.includes('json') && !ct.includes('text/plain')) {
     return null;
   }
-  const declaredLen = Number(resp.headers.get('content-length') || 0);
-  if (declaredLen > 2_000_000) {
-    return null;
-  }
-  const rawText = await resp.text();
-  if (rawText.length > 2_000_000) {
-    return null;
-  }
-  return JSON.parse(rawText) as unknown;
+  return JSON.parse(resp.body) as unknown;
 }
 
 export const handleImportCatalogFromUrl = async (req: Request, res: Response) => {
   try {
-    const authUser = await verifyFirebaseUser(req);
+    const authUser = res.locals.firebaseUser;
     if (!authUser) {
       res.status(401).json({ error: 'يرجى تسجيل الدخول لاستيراد كتالوج المتجر.' });
       return;
@@ -193,11 +183,11 @@ export const handleImportCatalogFromUrl = async (req: Request, res: Response) =>
 
     const withProtocol = /^https?:\/\//i.test(rawInput) ? rawInput : `https://${rawInput}`;
     const baseParsed = await validatePublicWebhookUrl(withProtocol);
-    const origin = baseParsed.origin;
+    const origin = baseParsed.url.origin;
 
     const candidateUrls: URL[] = [];
-    if (/\.json(\?|$)/i.test(baseParsed.pathname) || baseParsed.pathname.includes('/wp-json/')) {
-      candidateUrls.push(baseParsed);
+    if (/\.json$/i.test(baseParsed.url.pathname) || baseParsed.url.pathname.includes('/wp-json/')) {
+      candidateUrls.push(baseParsed.url);
     } else {
       const shopifyUrl = new URL('/products.json?limit=50', origin);
       const wooUrl = new URL('/wp-json/wc/store/v1/products?per_page=50', origin);

@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
-import type { NextFunction, Request, Response } from 'express';
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import {
   ALLOWED_IMAGE_MIME_TYPES,
   EXT_TO_MIME,
@@ -10,6 +10,7 @@ import {
   PORT,
   ROOT_DIR,
   UPLOADS_DIR,
+  requestPublicUrl,
   hasValidImageSignature,
   readFirebaseConfig,
   validatePublicWebhookUrl,
@@ -21,11 +22,60 @@ import {
   recordAnalyticsEvent,
   type AnalyticsEventType,
 } from './server/analyticsStore.ts';
-import { isPublishedStoreFast, isValidSafeId, verifyStoreAccess } from './server/authVerify.ts';
+import {
+  isPublishedStoreFast,
+  isValidSafeId,
+  verifyFirebaseUser,
+  verifyStoreAccess,
+  type VerifiedFirebaseUser,
+} from './server/authVerify.ts';
 import { handleImportCatalogFromUrl } from './server/catalogImporter.ts';
+import { FixedWindowRateLimiter } from './server/rateLimiter.ts';
 import { buildWidgetScript } from './server/widgetScript.ts';
 
 const __dirname = ROOT_DIR;
+const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
+
+const requireFirebaseUser: RequestHandler = async (req, res, next) => {
+  const user = await verifyFirebaseUser(req);
+  if (!user) {
+    res.status(401).json({ error: 'يرجى تسجيل الدخول للمتابعة.' });
+    return;
+  }
+  res.locals.firebaseUser = user;
+  next();
+};
+
+const createRateLimit = (
+  limit: number,
+  windowMs: number,
+  keyForRequest: (req: Request, res: Response) => string
+): RequestHandler => {
+  const limiter = new FixedWindowRateLimiter();
+  return (req, res, next) => {
+    const result = limiter.consume(keyForRequest(req, res), limit, windowMs);
+    if (!result.allowed) {
+      res.setHeader('Retry-After', String(result.retryAfterSeconds));
+      res.status(429).json({ error: 'تم تجاوز حد الطلبات. يرجى المحاولة لاحقًا.' });
+      return;
+    }
+    next();
+  };
+};
+
+const rateLimitByUser = (limit: number): RequestHandler =>
+  createRateLimit(limit, RATE_LIMIT_WINDOW_MS, (_req, res) => {
+    const user = res.locals.firebaseUser as VerifiedFirebaseUser | undefined;
+    return user?.uid || 'unauthenticated';
+  });
+
+const publicAnalyticsRateLimit = createRateLimit(300, 60_000, (req) =>
+  req.ip || req.socket.remoteAddress || 'unknown'
+);
+
+const protectedApiIpRateLimit = createRateLimit(120, 60_000, (req) =>
+  req.ip || req.socket.remoteAddress || 'unknown'
+);
 
 // Load .env.local in local development only if GEMINI_API_KEY is not already set
 if (!process.env.GEMINI_API_KEY) {
@@ -39,10 +89,11 @@ if (!process.env.GEMINI_API_KEY) {
 async function createServer() {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '25mb' }));
+  const jsonBodyParser = express.json({ limit: '25mb' });
+  const smallJsonBodyParser = express.json({ limit: '16kb' });
 
   // 1. Hosted Media Upload (keeps Firestore documents small and URL-based)
-  app.post('/api/uploads', async (req: Request, res: Response) => {
+  app.post('/api/uploads', protectedApiIpRateLimit, requireFirebaseUser, rateLimitByUser(40), jsonBodyParser, async (req: Request, res: Response) => {
     try {
       const body = req.body as { base64Image?: unknown; mimeType?: unknown } | undefined;
       if (!body || typeof body.base64Image !== 'string' || !body.base64Image.trim()) {
@@ -107,9 +158,9 @@ async function createServer() {
   });
 
   // 2. Gemini Store / Bundle Image Analysis, Smart Catalog Matching & Live Feed Import
-  app.post('/api/analyze-store', handleAnalyzeStore);
-  app.post('/api/auto-match-catalog', handleAutoMatchCatalog);
-  app.post('/api/catalog/import-from-url', handleImportCatalogFromUrl);
+  app.post('/api/analyze-store', protectedApiIpRateLimit, requireFirebaseUser, rateLimitByUser(30), jsonBodyParser, handleAnalyzeStore);
+  app.post('/api/auto-match-catalog', protectedApiIpRateLimit, requireFirebaseUser, rateLimitByUser(60), jsonBodyParser, handleAutoMatchCatalog);
+  app.post('/api/catalog/import-from-url', protectedApiIpRateLimit, requireFirebaseUser, rateLimitByUser(30), jsonBodyParser, handleImportCatalogFromUrl);
 
   // 3. Public Storefront Sync API (CORS-enabled read-only endpoint for published stores)
   app.options('/api/v1/public/stores/:storeId', (_req: Request, res: Response) => {
@@ -172,10 +223,14 @@ async function createServer() {
         };
         scenes = (scenesPayload.documents ?? [])
           .map(decodeFirestoreDoc)
-          .map((scene): Record<string, unknown> => ({
-            ...scene,
-            imageUrl: toAbsoluteAssetUrl(scene.imageUrl),
-          }))
+          .map((scene): Record<string, unknown> => {
+            const publicScene = { ...scene };
+            delete publicScene.ownerId;
+            return {
+              ...publicScene,
+              imageUrl: toAbsoluteAssetUrl(scene.imageUrl),
+            };
+          })
           .sort((a, b) => Number(a.orderIndex ?? 0) - Number(b.orderIndex ?? 0));
       }
 
@@ -209,7 +264,7 @@ async function createServer() {
     res.status(204).end();
   });
 
-  app.post('/api/v1/public/analytics/track', async (req: Request, res: Response) => {
+  app.post('/api/v1/public/analytics/track', publicAnalyticsRateLimit, smallJsonBodyParser, async (req: Request, res: Response) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -237,7 +292,7 @@ async function createServer() {
       return;
     }
 
-    void recordAnalyticsEvent({
+    await recordAnalyticsEvent({
       storeId: body.storeId,
       event: eventType as AnalyticsEventType,
       sceneId: isValidSafeId(body.sceneId) ? body.sceneId : undefined,
@@ -245,7 +300,6 @@ async function createServer() {
       productId: isValidSafeId(body.productId) ? body.productId : undefined,
       productName: typeof body.productName === 'string' ? body.productName : undefined,
       sku: typeof body.sku === 'string' ? body.sku : undefined,
-      revenue: typeof body.revenue === 'number' ? body.revenue : Number(body.revenue || 0),
       quantity: typeof body.quantity === 'number' ? body.quantity : Number(body.quantity || 1),
     });
 
@@ -279,24 +333,39 @@ async function createServer() {
   });
 
   // 5. Outbound Webhook Dispatcher (SSRF-guarded + HMAC-SHA256 signed)
-  app.post('/api/webhooks/dispatch', async (req: Request, res: Response) => {
+  app.post('/api/webhooks/dispatch', protectedApiIpRateLimit, requireFirebaseUser, rateLimitByUser(30), jsonBodyParser, async (req: Request, res: Response) => {
     try {
       const body = req.body as {
+        storeId?: unknown;
         webhookUrl?: unknown;
         webhookSecret?: unknown;
         event?: unknown;
         payload?: unknown;
       } | undefined;
 
-      if (!body || typeof body.webhookUrl !== 'string' || !body.webhookUrl.trim()) {
-        res.status(400).json({ error: 'يرجى إدخال رابط Webhook صالح أولاً.' });
+      if (
+        !body ||
+        !isValidSafeId(body.storeId) ||
+        typeof body.webhookUrl !== 'string' ||
+        !body.webhookUrl.trim()
+      ) {
+        res.status(400).json({ error: 'معرّف المتجر ورابط Webhook صالحان ومطلوبان.' });
+        return;
+      }
+
+      const verifiedUser = res.locals.firebaseUser as VerifiedFirebaseUser;
+      const storeAccess = await verifyStoreAccess(req, body.storeId, verifiedUser);
+      if (!storeAccess.authorized) {
+        res.status(403).json({ error: 'غير مصرح بإرسال Webhook لهذا المتجر.' });
         return;
       }
 
       const targetUrl = await validatePublicWebhookUrl(body.webhookUrl.trim());
       const eventName =
-        typeof body.event === 'string' && body.event.trim() ? body.event.trim() : 'store.synced';
-      const secret = typeof body.webhookSecret === 'string' ? body.webhookSecret : '';
+        typeof body.event === 'string' && /^[a-zA-Z0-9._-]{1,80}$/.test(body.event.trim())
+          ? body.event.trim()
+          : 'store.synced';
+      const secret = typeof body.webhookSecret === 'string' ? body.webhookSecret.slice(0, 256) : '';
 
       const envelope = {
         event: eventName,
@@ -304,6 +373,10 @@ async function createServer() {
         data: body.payload ?? {},
       };
       const serialized = JSON.stringify(envelope);
+      if (Buffer.byteLength(serialized, 'utf8') > 1_000_000) {
+        res.status(413).json({ error: 'حجم بيانات Webhook أكبر من الحد المسموح.' });
+        return;
+      }
 
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
@@ -316,17 +389,18 @@ async function createServer() {
       }
 
       const t0 = Date.now();
-      const response = await fetch(targetUrl.toString(), {
+      const response = await requestPublicUrl(targetUrl, {
         method: 'POST',
         headers,
         body: serialized,
-        signal: AbortSignal.timeout(5000),
+        timeoutMs: 5000,
+        maxResponseBytes: 64 * 1024,
       });
       const latencyMs = Date.now() - t0;
 
       res.json({
-        delivered: response.ok,
-        statusCode: response.status,
+        delivered: response.statusCode >= 200 && response.statusCode < 300,
+        statusCode: response.statusCode,
         latencyMs,
         timestamp: envelope.timestamp,
       });

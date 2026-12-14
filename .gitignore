@@ -18,6 +18,7 @@ dist
 dist-ssr
 *.local
 /data/uploads/
+/data/analytics.json*
 .vite
 coverage
 

@@ -177,7 +177,6 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
         productId: product.id,
         productName: product.name,
         sku: product.sku,
-        revenue: Number(product.price || 0) * qty,
         quantity: qty,
       });
     }
@@ -239,16 +238,11 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
     });
 
     if (shop.id && shop.isPublished) {
-      const bundleRev = valid.reduce((s, p) => {
-        const eff = pct > 0 ? p.price * (1 - pct / 100) : p.price;
-        return s + eff * Math.max(1, Number(p.selectedQuantity || 1));
-      }, 0);
       trackStoreAnalyticsEvent({
         storeId: shop.id,
         event: 'bundle_add',
         sceneId: scene?.id,
         sceneName: scene?.name || shop.name,
-        revenue: Math.round(bundleRev * 100) / 100,
         quantity: valid.length,
       });
     }

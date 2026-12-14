@@ -262,25 +262,23 @@ export const StoreOverview: React.FC<StoreOverviewProps> = ({
             <div className="p-4 rounded-xl bg-surface border border-line space-y-1">
               <div className="text-[11px] font-medium text-ink-muted flex items-center gap-1.5">
                 <ShoppingBag size={13} className="text-ink-subtle" />
-                <span>إضافات السلة</span>
+                <span>محاولات إضافة للسلة</span>
               </div>
               <div className="font-display text-xl font-bold text-ink tabular-nums">
                 {analytics?.totals.addToCarts ?? 0}
               </div>
               <div className="text-[11px] text-ink-subtle tabular-nums">
-                منها {analytics?.totals.bundleAdds ?? 0} باقة كاملة · تحويل {analytics?.totals.conversionRate ?? 0}%
+                منها {analytics?.totals.bundleAdds ?? 0} باقة كاملة · تفاعل {analytics?.totals.conversionRate ?? 0}%
               </div>
             </div>
 
             <div className="p-4 rounded-xl bg-surface border border-line space-y-1">
               <div className="text-[11px] font-medium text-ink-muted flex items-center gap-1.5">
                 <TrendingUp size={13} className="text-ink-subtle" />
-                <span>الإيراد المنسوب للصور</span>
+                <span>المبيعات المؤكدة</span>
               </div>
-              <div className="font-display text-xl font-bold text-ink tabular-nums">
-                {analytics?.totals.attributedRevenue ?? 0} {shop.currency}
-              </div>
-              <div className="text-[11px] text-ink-subtle">إجمالي قيمة الإضافات للسلة</div>
+              <div className="font-display text-xl font-bold text-ink">غير متاحة</div>
+              <div className="text-[11px] text-ink-subtle">تحتاج ربط الطلبات الفعلية للمتجر</div>
             </div>
           </div>
 
@@ -289,7 +287,7 @@ export const StoreOverview: React.FC<StoreOverviewProps> = ({
               {/* Top Performing Scenes */}
               <div className="lg:col-span-6 border border-line rounded-xl overflow-hidden">
                 <div className="px-4 py-2.5 bg-surface border-b border-line text-xs font-bold text-ink">
-                  أكثر المشاهد تحويلاً
+                  المشاهد الأعلى تفاعلاً
                 </div>
                 {analytics.topScenes.length === 0 ? (
                   <div className="p-4 text-xs text-ink-muted">لا توجد بيانات مشاهد بعد.</div>
@@ -305,9 +303,6 @@ export const StoreOverview: React.FC<StoreOverviewProps> = ({
                         </div>
                         <div className="text-left shrink-0 tabular-nums">
                           <div className="font-bold text-ink">{sc.addToCarts} للسلة</div>
-                          <div className="text-[11px] text-ink-subtle">
-                            {sc.revenue} {shop.currency}
-                          </div>
                         </div>
                       </div>
                     ))}
@@ -336,9 +331,6 @@ export const StoreOverview: React.FC<StoreOverviewProps> = ({
                         </div>
                         <div className="text-left shrink-0 tabular-nums">
                           <div className="font-bold text-ink">{pr.addToCarts} قطعة</div>
-                          <div className="text-[11px] text-ink-subtle">
-                            {pr.revenue} {shop.currency}
-                          </div>
                         </div>
                       </div>
                     ))}

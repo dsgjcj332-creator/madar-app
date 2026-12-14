@@ -383,8 +383,7 @@ interface CompactMatchInput {
 
 export const handleAutoMatchCatalog = async (req: Request, res: Response) => {
   try {
-    const { verifyFirebaseUser } = await import('./authVerify.ts');
-    const authUser = await verifyFirebaseUser(req);
+    const authUser = res.locals.firebaseUser;
     if (!authUser) {
       res.status(401).json({ error: 'يرجى تسجيل الدخول لاستخدام المطابقة الذكية.' });
       return;

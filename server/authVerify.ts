@@ -24,11 +24,16 @@ interface ConfigWithApiKey {
   apiKey?: string;
 }
 
+export interface VerifiedFirebaseUser {
+  uid: string;
+  idToken: string;
+}
+
 const readFullFirebaseConfig = (): ConfigWithApiKey | null => {
   return readFirebaseConfig() as ConfigWithApiKey | null;
 };
 
-export async function verifyFirebaseUser(req: Request): Promise<{ uid: string; idToken: string } | null> {
+export async function verifyFirebaseUser(req: Request): Promise<VerifiedFirebaseUser | null> {
   const idToken = extractBearerToken(req);
   if (!idToken) return null;
 
@@ -46,9 +51,12 @@ export async function verifyFirebaseUser(req: Request): Promise<{ uid: string; i
       }
     );
     if (!resp.ok) return null;
-    const data = (await resp.json()) as { users?: Array<{ localId?: unknown }> };
-    const uid = data.users?.[0]?.localId;
-    if (!isValidSafeId(uid)) return null;
+    const data = (await resp.json()) as {
+      users?: Array<{ localId?: unknown; emailVerified?: boolean }>;
+    };
+    const user = data.users?.[0];
+    const uid = user?.localId;
+    if (!isValidSafeId(uid) || user?.emailVerified !== true) return null;
     return { uid, idToken };
   } catch {
     return null;
@@ -57,10 +65,11 @@ export async function verifyFirebaseUser(req: Request): Promise<{ uid: string; i
 
 export async function verifyStoreAccess(
   req: Request,
-  storeId: string
+  storeId: string,
+  verifiedUser?: VerifiedFirebaseUser
 ): Promise<{ authorized: boolean; uid?: string }> {
   if (!isValidSafeId(storeId)) return { authorized: false };
-  const verified = await verifyFirebaseUser(req);
+  const verified = verifiedUser ?? await verifyFirebaseUser(req);
   if (!verified) return { authorized: false };
 
   const fb = readFullFirebaseConfig();

@@ -388,6 +388,7 @@ export const StoreEditor: React.FC<StoreEditorProps> = ({
       if (integrationConfig.autoSyncOnSave && integrationConfig.webhookUrl) {
         try {
           const res = await dispatchWebhookSync({
+            storeId: updatedShop.id,
             webhookUrl: integrationConfig.webhookUrl,
             webhookSecret: integrationConfig.webhookSecret,
             event: 'store.synced',

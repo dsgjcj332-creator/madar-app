@@ -55,6 +55,14 @@ function App() {
 
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
       if (skipAuthListenerRef.current) return;
+      if (firebaseUser && !firebaseUser.emailVerified) {
+        await signOutMerchant();
+        setUser(null);
+        setProfile(null);
+        setAuthModalMode('login');
+        setAuthReady(true);
+        return;
+      }
       setUser(firebaseUser);
       if (firebaseUser) {
         try {
@@ -141,8 +149,7 @@ function App() {
   const handleEmailRegister = async (name: string, email: string, password: string) => {
     skipAuthListenerRef.current = true;
     try {
-      const signedUser = await registerWithEmail(name, email, password);
-      await finalizeMerchantSignIn(signedUser, name);
+      await registerWithEmail(name, email, password);
     } finally {
       skipAuthListenerRef.current = false;
     }

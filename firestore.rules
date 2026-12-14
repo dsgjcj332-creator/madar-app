@@ -22,9 +22,13 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
     // Dedicated admin identity (completely separate from merchant accounts)
     function isDedicatedAdminAccount() {
-      return isSignedIn() && request.auth.token.email == 'admin@madar.app';
+      return isVerifiedUser() && request.auth.token.email == 'admin@madar.app';
     }
 
     function adminAlreadyInitialized() {
@@ -38,7 +42,7 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isSignedIn() &&
+      return isVerifiedUser() &&
         exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
@@ -48,7 +52,7 @@ service cloud.firestore {
     }
 
     function isStoreOwner(storeId) {
-      return isSignedIn() &&
+      return isVerifiedUser() &&
         exists(/databases/$(database)/documents/stores/$(storeId)) &&
         get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid;
     }
@@ -64,6 +68,7 @@ service cloud.firestore {
         isValidId(data.uid) &&
         data.uid == userId &&
         data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.email == request.auth.token.email &&
         data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
         data.photoURL is string && data.photoURL.size() <= 1024 &&
         data.plan in ['starter', 'growth', 'enterprise'] &&
@@ -265,6 +270,7 @@ service cloud.firestore {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
       allow list: if isAdmin();
       allow create: if isValidId(userId) &&
+        isVerifiedUser() &&
         isOwner(userId) &&
         isValidUserProfile(incoming(), userId) &&
         incoming().uid == request.auth.uid &&
@@ -277,6 +283,7 @@ service cloud.firestore {
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
       allow update: if isValidId(userId) &&
+        isVerifiedUser() &&
         isValidUserProfile(incoming(), userId) &&
         incoming().uid == existing().uid &&
         incoming().createdAt == existing().createdAt &&
@@ -309,18 +316,18 @@ service cloud.firestore {
     match /stores/{storeId} {
       allow get: if isValidId(storeId) && (
         existing().isPublished == true ||
-        (isSignedIn() && existing().ownerId == request.auth.uid) ||
+        isStoreOwner(storeId) ||
         isAdmin()
       );
-      allow list: if (isSignedIn() && existing().ownerId == request.auth.uid) || isAdmin();
+      allow list: if isStoreOwner(storeId) || isAdmin();
       allow create: if isValidId(storeId) &&
-        isSignedIn() &&
+        isVerifiedUser() &&
         isValidStore(incoming(), storeId) &&
         incoming().ownerId == request.auth.uid &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
       allow update: if isValidId(storeId) &&
-        isSignedIn() &&
+        isVerifiedUser() &&
         isValidStore(incoming(), storeId) &&
         (existing().ownerId == request.auth.uid || isAdmin()) &&
         incoming().id == existing().id &&
@@ -332,7 +339,7 @@ service cloud.firestore {
           'accentColor', 'displayMode', 'bundleDiscountPct', 'coverImageUrl', 'isPublished', 'sceneCount',
           'productCount', 'updatedAt'
         ]);
-      allow delete: if isValidId(storeId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow delete: if isValidId(storeId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
 
       match /scenes/{sceneId} {
         allow get: if isValidId(storeId) && isValidId(sceneId) && (
@@ -342,14 +349,14 @@ service cloud.firestore {
           isPublishedStore(storeId) || isStoreOwner(storeId) || isAdmin()
         );
         allow create: if isValidId(storeId) && isValidId(sceneId) &&
-          isSignedIn() &&
+          isVerifiedUser() &&
           isValidStoreScene(incoming(), storeId, sceneId) &&
           incoming().ownerId == request.auth.uid &&
           incoming().createdAt == request.time &&
           incoming().updatedAt == request.time &&
           isStoreOwner(storeId);
         allow update: if isValidId(storeId) && isValidId(sceneId) &&
-          isSignedIn() &&
+          isVerifiedUser() &&
           isValidStoreScene(incoming(), storeId, sceneId) &&
           (isStoreOwner(storeId) || isAdmin()) &&
           incoming().id == existing().id &&
@@ -367,13 +374,13 @@ service cloud.firestore {
         allow get: if isValidId(storeId) && configId == 'integrations' && (isStoreOwner(storeId) || isAdmin());
         allow list: if false;
         allow create: if isValidId(storeId) && configId == 'integrations' &&
-          isSignedIn() &&
+          isVerifiedUser() &&
           isValidIntegrationConfig(incoming(), storeId) &&
           incoming().ownerId == request.auth.uid &&
           incoming().updatedAt == request.time &&
           isStoreOwner(storeId);
         allow update: if isValidId(storeId) && configId == 'integrations' &&
-          isSignedIn() &&
+          isVerifiedUser() &&
           isValidIntegrationConfig(incoming(), storeId) &&
           isStoreOwner(storeId) &&
           incoming().storeId == existing().storeId &&
@@ -390,14 +397,14 @@ service cloud.firestore {
         allow get: if isValidId(storeId) && isValidId(itemId) && (isStoreOwner(storeId) || isAdmin());
         allow list: if isValidId(storeId) && (isStoreOwner(storeId) || isAdmin());
         allow create: if isValidId(storeId) && isValidId(itemId) &&
-          isSignedIn() &&
+          isVerifiedUser() &&
           isValidCatalogProduct(incoming(), storeId, itemId) &&
           incoming().ownerId == request.auth.uid &&
           incoming().createdAt == request.time &&
           incoming().updatedAt == request.time &&
           isStoreOwner(storeId);
         allow update: if isValidId(storeId) && isValidId(itemId) &&
-          isSignedIn() &&
+          isVerifiedUser() &&
           isValidCatalogProduct(incoming(), storeId, itemId) &&
           isStoreOwner(storeId) &&
           incoming().id == existing().id &&

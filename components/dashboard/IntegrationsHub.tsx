@@ -148,6 +148,7 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
     setStatusMessage('');
     try {
       const result = await dispatchWebhookSync({
+        storeId: shop.id,
         webhookUrl,
         webhookSecret,
         event: 'store.synced',

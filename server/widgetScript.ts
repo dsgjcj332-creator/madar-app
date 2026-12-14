@@ -439,7 +439,6 @@ export const buildWidgetScript = (): string => `(() => {
           productId: product.id,
           productName: product.name,
           sku: entry.st.sku,
-          revenue: Number(entry.st.price || 0) * entry.qty,
           quantity: entry.qty,
         });
 
@@ -486,7 +485,6 @@ export const buildWidgetScript = (): string => `(() => {
           event: 'bundle_add',
           sceneId: scene.id,
           sceneName: scene.name,
-          revenue: discountedTotal,
           quantity: entries.length,
         });
 
