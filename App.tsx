@@ -57,7 +57,14 @@ function App() {
 
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
       if (skipAuthListenerRef.current) return;
-      if (firebaseUser && !firebaseUser.emailVerified) {
+      // Only the dedicated admin keeps the verification gate. Merchants pass
+      // through unverified — the dashboard shows a dismissible verify banner,
+      // and blocking on the firebaseapp.com action link locked them out.
+      if (
+        firebaseUser &&
+        !firebaseUser.emailVerified &&
+        isDedicatedAdminEmail(firebaseUser.email)
+      ) {
         await signOutMerchant();
         setUser(null);
         setProfile(null);
@@ -151,7 +158,8 @@ function App() {
   const handleEmailRegister = async (name: string, email: string, password: string) => {
     skipAuthListenerRef.current = true;
     try {
-      await registerWithEmail(name, email, password);
+      const signedUser = await registerWithEmail(name, email, password);
+      await finalizeMerchantSignIn(signedUser);
     } finally {
       skipAuthListenerRef.current = false;
     }

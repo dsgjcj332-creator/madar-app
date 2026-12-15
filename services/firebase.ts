@@ -9,6 +9,7 @@ import {
   signInWithPopup,
   signOut,
   updateProfile,
+  type ActionCodeSettings,
   type User,
 } from 'firebase/auth';
 import {
@@ -118,9 +119,21 @@ export function isProfileAdmin(profile: UserProfile | null): boolean {
   return profile?.role === 'admin';
 }
 
+/** Verification links bounce the merchant back to the app origin after the
+ *  oob code is applied, instead of a bare Firebase hosting page. */
+function verificationActionCodeSettings(): ActionCodeSettings {
+  const origin =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'https://madar-app.mnmknk-eg.workers.dev';
+  return { url: `${origin}/`, handleCodeInApp: false };
+}
+
+/** Used by the dedicated-admin bootstrap only: verification stays a hard gate
+ *  there, so the session is cleared until the admin email is confirmed. */
 async function sendVerificationAndSignOut(user: User): Promise<void> {
   try {
-    await sendEmailVerification(user);
+    await sendEmailVerification(user, verificationActionCodeSettings());
   } catch (error) {
     await signOut(auth);
     throw error;
@@ -275,14 +288,8 @@ export async function signInWithGoogle(): Promise<User> {
 
 export async function signInWithEmail(email: string, password: string): Promise<User> {
   const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
-  if (!cred.user.emailVerified) {
-    await sendVerificationAndSignOut(cred.user);
-    const error = new Error('أرسلنا رابط تحقق إلى بريدك. أكّد البريد ثم سجّل الدخول مرة أخرى.') as Error & {
-      code: string;
-    };
-    error.code = 'auth/email-verification-required';
-    throw error;
-  }
+  // No verification gate on login — see registerWithEmail. The dashboard
+  // banner (and its resend action) covers nudging the merchant.
   return cred.user;
 }
 
@@ -290,18 +297,18 @@ export async function registerWithEmail(
   displayName: string,
   email: string,
   password: string
-): Promise<never> {
+): Promise<User> {
   const cleanName = displayName.trim().slice(0, 120);
   const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
   if (cleanName) {
     await updateProfile(cred.user, { displayName: cleanName }).catch(() => {});
   }
-  await sendVerificationAndSignOut(cred.user);
-  const error = new Error('تم إنشاء الحساب وإرسال رابط التحقق. أكّد بريدك ثم سجّل الدخول.') as Error & {
-    code: string;
-  };
-  error.code = 'auth/email-verification-required';
-  throw error;
+  // Verification is advisory, not a gate: the merchant enters the dashboard
+  // right away (MerchantDashboard shows a dismissible banner until
+  // emailVerified). Blocking sign-in on the firebaseapp.com action link
+  // locked out merchants whose network resets that domain.
+  await sendEmailVerification(cred.user, verificationActionCodeSettings()).catch(() => {});
+  return cred.user;
 }
 
 export async function resetMerchantPassword(email: string): Promise<void> {
