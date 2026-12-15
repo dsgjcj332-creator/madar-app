@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { requestPublicUrl, validatePublicWebhookUrl } from './config.ts';
+import { requestPublicUrl, validatePublicWebhookUrl } from './config.js';
 
 export interface ImportedCatalogItem {
   name: string;

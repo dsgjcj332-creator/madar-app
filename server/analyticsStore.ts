@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT_DIR } from './config.ts';
-import { isValidSafeId } from './authVerify.ts';
+import { ROOT_DIR } from './config.js';
+import { isValidSafeId } from './authVerify.js';
 
 export type AnalyticsEventType = 'scene_view' | 'pin_click' | 'add_to_cart' | 'bundle_add';
 

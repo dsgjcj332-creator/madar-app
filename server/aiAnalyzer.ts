@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
-import { ALLOWED_IMAGE_MIME_TYPES } from './config.ts';
+import { ALLOWED_IMAGE_MIME_TYPES } from './config.js';
 
 const getAiClient = () => {
   const apiKey = process.env.GEMINI_API_KEY;

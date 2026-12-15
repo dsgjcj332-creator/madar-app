@@ -3,11 +3,19 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/index.ts": { "maxDuration": 60, "includeFiles": "firebase-applet-config.json" }
+    "api/index.ts": { "maxDuration": 60, "includeFiles": "firebase-applet-config.json" },
+    "api/[...path].ts": { "maxDuration": 60, "includeFiles": "firebase-applet-config.json" },
+    "api/widgetjs.ts": { "maxDuration": 60, "includeFiles": "firebase-applet-config.json" }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api" },
-    { "source": "/widget.js", "destination": "/api" },
-    { "source": "/((?!api/|assets/).*)", "destination": "/index.html" }
+    {
+      "source": "/widget.js",
+      "destination": "https://madar-app.mnmknk-eg.workers.dev/widget.js"
+    },
+    {
+      "source": "/api/(.*)",
+      "destination": "https://madar-app.mnmknk-eg.workers.dev/api/$1"
+    },
+    { "source": "/((?!api/|assets/|widget\\.js).*)", "destination": "/index.html" }
   ]
 }

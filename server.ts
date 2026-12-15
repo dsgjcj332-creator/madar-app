@@ -14,24 +14,24 @@ import {
   hasValidImageSignature,
   readFirebaseConfig,
   validatePublicWebhookUrl,
-} from './server/config.ts';
-import { decodeFirestoreDoc, type FirestoreRestValue } from './server/firestoreRest.ts';
-import { handleAnalyzeStore, handleAutoMatchCatalog } from './server/aiAnalyzer.ts';
+} from './server/config.js';
+import { decodeFirestoreDoc, type FirestoreRestValue } from './server/firestoreRest.js';
+import { handleAnalyzeStore, handleAutoMatchCatalog } from './server/aiAnalyzer.js';
 import {
   getStoreAnalyticsSummary,
   recordAnalyticsEvent,
   type AnalyticsEventType,
-} from './server/analyticsStore.ts';
+} from './server/analyticsStore.js';
 import {
   isPublishedStoreFast,
   isValidSafeId,
   verifyFirebaseUser,
   verifyStoreAccess,
   type VerifiedFirebaseUser,
-} from './server/authVerify.ts';
-import { handleImportCatalogFromUrl } from './server/catalogImporter.ts';
-import { FixedWindowRateLimiter } from './server/rateLimiter.ts';
-import { buildWidgetScript } from './server/widgetScript.ts';
+} from './server/authVerify.js';
+import { handleImportCatalogFromUrl } from './server/catalogImporter.js';
+import { FixedWindowRateLimiter } from './server/rateLimiter.js';
+import { buildWidgetScript } from './server/widgetScript.js';
 
 const __dirname = ROOT_DIR;
 const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;

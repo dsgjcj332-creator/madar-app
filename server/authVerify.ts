@@ -1,6 +1,6 @@
 import type { Request } from 'express';
-import { readFirebaseConfig } from './config.ts';
-import { decodeFirestoreDoc, type FirestoreRestValue } from './firestoreRest.ts';
+import { readFirebaseConfig } from './config.js';
+import { decodeFirestoreDoc, type FirestoreRestValue } from './firestoreRest.js';
 
 const PUBLISHED_STORE_CACHE = new Map<string, { published: boolean; expiresAt: number }>();
 const CACHE_TTL_MS = 60_000;

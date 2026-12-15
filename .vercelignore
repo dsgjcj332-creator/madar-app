@@ -1,0 +1,7 @@
+worker/.wrangler
+.wrangler
+**/*.sqlite
+**/*.sqlite-shm
+**/*.sqlite-wal
+.env.local
+.vercel
