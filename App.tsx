@@ -269,7 +269,7 @@ function App() {
   // Panel (رَي) → Madar SSO landing: bypass the normal landing view entirely.
   const isPanelSso =
     typeof window !== 'undefined' &&
-    window.location.pathname.replace(/\/+$/, '').toLowerCase() === '/auth/sso';
+    /(\/auth\/sso|\/madar\/auth\/sso)$/.test(window.location.pathname.replace(/\/+$/, '').toLowerCase());
   if (isPanelSso) {
     return (
       <>
