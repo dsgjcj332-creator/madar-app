@@ -25,8 +25,15 @@ export const readFirebaseConfig = (): FirebaseAppletConfig | null => {
 };
 
 export const PORT = Number(process.env.PORT) || 3000;
-export const UPLOADS_DIR = path.resolve(ROOT_DIR, 'data', 'uploads');
-fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+export const UPLOADS_DIR = path.resolve(
+  process.env.MADAR_UPLOADS_DIR || path.join(ROOT_DIR, 'data', 'uploads')
+);
+try {
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+} catch {
+  // Read-only filesystem (Vercel/other serverless): the scene-image upload
+  // path is Firebase Storage first, so this is non-fatal.
+}
 
 export const ALLOWED_IMAGE_MIME_TYPES = new Set([
   'image/jpeg',

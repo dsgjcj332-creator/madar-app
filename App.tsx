@@ -4,6 +4,7 @@ import { Loader2 } from 'lucide-react';
 import { AdminAuthGate } from './components/auth/AdminAuthGate';
 import { AdminPanel } from './components/admin/AdminPanel';
 import { AuthModal, type AuthMode } from './components/auth/AuthModal';
+import { PanelSso } from './components/auth/PanelSso';
 import { EmbedPlayer } from './components/storefront/EmbedPlayer';
 import { LandingView } from './components/landing/LandingView';
 import { MerchantDashboard } from './components/dashboard/MerchantDashboard';
@@ -43,6 +44,7 @@ function App() {
     isAdminRouteRequested() ? 'admin' : 'landing'
   );
   const [authModalMode, setAuthModalMode] = useState<AuthMode | null>(null);
+
   const skipAuthListenerRef = useRef(false);
 
   useEffect(() => {
@@ -261,6 +263,31 @@ function App() {
         onGoHome={handleGoHome}
         onSignOut={handleSignOut}
       />
+    );
+  }
+
+  // Panel (رَي) → Madar SSO landing: bypass the normal landing view entirely.
+  const isPanelSso =
+    typeof window !== 'undefined' &&
+    window.location.pathname.replace(/\/+$/, '').toLowerCase() === '/auth/sso';
+  if (isPanelSso) {
+    return (
+      <>
+        <PanelSso user={user} authReady={authReady} onOpenAuth={(mode) => setAuthModalMode(mode)} />
+        {authModalMode && !user && (
+          <AuthModal
+            variant="modal"
+            initialMode={authModalMode}
+            platformName={platformConfig?.platformName || 'مدار'}
+            allowRegistrations={platformConfig?.allowRegistrations ?? true}
+            onClose={() => setAuthModalMode(null)}
+            onSecretAdminTrigger={() => {}}
+            onEmailSignIn={handleEmailSignIn}
+            onEmailRegister={handleEmailRegister}
+            onGoogleSignIn={handleGoogleSignIn}
+          />
+        )}
+      </>
     );
   }
 

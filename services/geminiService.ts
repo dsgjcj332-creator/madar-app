@@ -52,11 +52,40 @@ export const uploadSceneImage = async (base64Image: string): Promise<string> => 
     storage,
     `users/${user.uid}/scene-images/${crypto.randomUUID()}.jpg`
   );
-  await uploadString(imageRef, base64Image, 'base64', {
-    contentType: 'image/jpeg',
-  });
-  return getDownloadURL(imageRef);
+  try {
+    await uploadString(imageRef, base64Image, 'base64', {
+      contentType: 'image/jpeg',
+    });
+    return getDownloadURL(imageRef);
+  } catch (err) {
+    // Firebase Storage bucket not provisioned (AI Studio projects ship
+    // without one): fall back to an inline compressed data URL stored with
+    // the scene document. Once Storage is enabled this path is bypassed.
+    console.warn('Storage upload failed — using inline data URL fallback:', err);
+    return await compressToDataUrl(base64Image, 1280, 0.75);
+  }
 };
+
+/** Re-compress a raw base64 JPEG through canvas into a lighter data URL. */
+const compressToDataUrl = (base64Image: string, maxWidth: number, quality: number): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      let width = img.width;
+      let height = img.height;
+      if (width > maxWidth) {
+        height = Math.round((height * maxWidth) / width);
+        width = maxWidth;
+      }
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext('2d')?.drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => reject(new Error('تعذر ضغط الصورة.'));
+    img.src = `data:image/jpeg;base64,${base64Image.split(',').pop() || base64Image}`;
+  });
 
 export const analyzeStoreImage = async (
   base64Image: string,

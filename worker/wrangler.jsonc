@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "soovoice-madar",
+  "main": "worker.ts",
+  "compatibility_date": "2025-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "../dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
+  },
+  "vars": {
+    "FIREBASE_PROJECT_ID": "gen-lang-client-0307008528",
+    "FIRESTORE_DATABASE_ID": "ai-studio-bb0ca564-2397-4adb-9b56-b9abd938de32",
+    "FIREBASE_API_KEY": "AIzaSyDxG4iUuAJ_BjkOGy7-pRYJ_EOCJSXnfkI",
+    "PANEL_SSO_AUD": "external-apps"
+  }
+}
